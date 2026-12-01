@@ -340,8 +340,23 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .map-legend {
   background: color-mix(in srgb, var(--white) 94%, transparent);
   border: 1px solid var(--border);
-  border-radius: 10px; padding: 8px 11px; box-shadow: 0 2px 10px rgba(15,23,42,.08);
+  border-radius: 10px; padding: 8px 30px 8px 11px; box-shadow: 0 2px 10px rgba(15,23,42,.08);
   font-size: 11px; line-height: 1.35; max-width: 240px;
+  position: relative;
+}
+/* Bouton de repli : la légende masquait la carte (retour terrain). */
+.legend-toggle {
+  position: absolute; top: 4px; right: 5px;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--white); color: var(--text, #1c1c3c);
+  font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer;
+}
+.legend-toggle:hover { background: var(--bg, #f1f5f9); }
+.map-legend.collapsed { padding: 4px 6px; }
+.map-legend.collapsed .legend-body { display: none; }
+.map-legend.collapsed .legend-toggle {
+  position: static; width: auto; height: auto; padding: 2px 8px;
 }
 .legend-row { display: flex; align-items: center; gap: 7px; padding: 1.5px 0; }
 .legend-dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }

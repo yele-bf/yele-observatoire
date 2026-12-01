@@ -417,12 +417,67 @@ const MapView = (() => {
   // ── Légende des couleurs de qualité (façon nPerf) ──────────────────────────
   // Petit panneau en bas à gauche : les 4 niveaux de l'usage courant avec
   // leurs seuils. Se met à jour au changement d'usage.
+  const LEGEND_STATE_KEY = 'yele.legendCollapsed';
+
+  /// État de repli mémorisé (déplié par défaut, choix utilisateur conservé).
+  function legendCollapsed() {
+    try {
+      return localStorage.getItem(LEGEND_STATE_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setLegendCollapsed(collapsed) {
+    try {
+      localStorage.setItem(LEGEND_STATE_KEY, collapsed ? '1' : '0');
+    } catch (_) {
+      // Stockage indisponible (navigation privée) : l'état reste en mémoire.
+    }
+    const el = document.getElementById('map-legend');
+    if (!el) return;
+    el.classList.toggle('collapsed', collapsed);
+    const btn = el.querySelector('.legend-toggle');
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      btn.setAttribute('aria-label',
+        collapsed ? 'Afficher la légende' : 'Réduire la légende');
+      btn.title = collapsed ? 'Afficher la légende' : 'Réduire la légende';
+      btn.textContent = collapsed ? '▸ Légende' : '–';
+    }
+  }
+
+  /// Réécrit la légende en conservant le bouton de repli.
+  ///
+  /// `updateLegend()` reconstruit tout le contenu à chaque changement de
+  /// carte : le bouton doit donc être recréé ici, puis l'état mémorisé
+  /// réappliqué, sinon le repli sauterait à chaque mise à jour.
+  function renderLegend(el, body) {
+    const collapsed = legendCollapsed();
+    el.innerHTML = '<button type="button" class="legend-toggle" '
+      + `aria-expanded="${!collapsed}" `
+      + `aria-label="${collapsed ? 'Afficher la légende' : 'Réduire la légende'}" `
+      + `title="${collapsed ? 'Afficher la légende' : 'Réduire la légende'}">`
+      + (collapsed ? '▸ Légende' : '–')
+      + '</button><div class="legend-body">' + body + '</div>';
+    const btn = el.querySelector('.legend-toggle');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        setLegendCollapsed(!el.classList.contains('collapsed'));
+      });
+    }
+    el.classList.toggle('collapsed', collapsed);
+  }
+
   function buildLegend() {
     // En bas a DROITE : a gauche, le panneau de filtres la recouvrait.
     const legend = L.control({ position: 'bottomright' });
     legend.onAdd = () => {
       const div = L.DomUtil.create('div', 'map-legend');
       div.id = 'map-legend';
+      // Le bouton de repli ne doit pas déclencher un clic sur la carte.
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.disableScrollPropagation(div);
       return div;
     };
     legend.addTo(map);
@@ -459,9 +514,9 @@ const MapView = (() => {
       const techBadges = Object.keys(TECH_RANK).sort((a, b) => TECH_RANK[a] - TECH_RANK[b])
         .map((t) => badge(t, COVERAGE_COLORS[t], barsLit[t])).join('');
       const antenna = '<span class="legend-antenna">' + ANTENNA_SVG + '</span>';
-      el.innerHTML = '<div class="legend-title">' + antenna + ' Couverture mobile</div>'
+      renderLegend(el, '<div class="legend-title">' + antenna + ' Couverture mobile</div>'
         + '<div class="legend-sub">Couleur de la zone = technologie la plus fréquente</div>'
-        + `<div class="legend-techs">${techBadges}</div>`;
+        + `<div class="legend-techs">${techBadges}</div>`);
       updateMaptypeHint();
       return;
     }
@@ -472,9 +527,9 @@ const MapView = (() => {
           <span class="legend-dot" style="background:${qoeColor(code)}"></span>
           <span class="legend-label">${escapeHtml(qoeLegendLabel(code))}</span>
         </div>`).join('');
-      el.innerHTML = '<div class="legend-title">Satisfaction déclarée</div>'
+      renderLegend(el, '<div class="legend-title">Satisfaction déclarée</div>'
         + '<div class="legend-sub">Couleur = avis de l’utilisateur après son test</div>'
-        + rows;
+        + rows);
       updateMaptypeHint();
       return;
     }
@@ -489,7 +544,7 @@ const MapView = (() => {
         <span class="legend-label">${escapeHtml(l.label)}</span>
         <span class="legend-hint">${escapeHtml(l.hint)}</span>
       </div>`).join('');
-    el.innerHTML = `<div class="legend-title">${escapeHtml(usage.legendTitle)}</div>${rows}`;
+    renderLegend(el, `<div class="legend-title">${escapeHtml(usage.legendTitle)}</div>${rows}`);
     updateMaptypeHint();
   }
 
