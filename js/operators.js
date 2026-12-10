@@ -50,7 +50,10 @@ const Operators = (() => {
   // Réplique locale de isCellularTest (map.js) : la carte est une IIFE, la
   // fonction n'est pas exportée — et le critère est une ligne stable.
   function isCellularTest(p) {
-    return /^[2345]G\+?$/.test(String(p.networkType || '').trim());
+    // L'app envoie « Mobile » quand la techno radio n'est pas connue : c'est
+    // malgré tout un test cellulaire (la SIM est utilisée).
+    const t = String(p.networkType || '').trim();
+    return /^[2345]G\+?$/.test(t) || /^mobile$/i.test(t);
   }
 
   // Valeur brute d'un point pour un grain donné (null si date invalide).

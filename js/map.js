@@ -107,7 +107,10 @@ const MapView = (() => {
   // NI cellularTech/simOperator (techno et opérateur de la SIM, renseignés
   // même quand le test passe par le WiFi d'un autre réseau).
   function isCellularTest(p) {
-    return /^[2345]G\+?$/.test(String(p.networkType || '').trim());
+    // L'app envoie « Mobile » quand la techno radio n'est pas connue : c'est
+    // malgré tout un test cellulaire (la SIM est utilisée).
+    const t = String(p.networkType || '').trim();
+    return /^[2345]G\+?$/.test(t) || /^mobile$/i.test(t);
   }
   // Une évaluation QoE existe-t-elle pour ce test ?
   function isQoePoint(p) {

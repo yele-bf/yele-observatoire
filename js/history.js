@@ -44,7 +44,10 @@ const History = (() => {
   // Réplique locale de isCellularTest (map.js, operators.js) : Mobile = tests
   // cellulaires (2G à 5G), Fixe = le reste (WiFi…).
   function isCellularTest(p) {
-    return /^[2345]G\+?$/.test(String(p.networkType || '').trim());
+    // L'app envoie « Mobile » quand la techno radio n'est pas connue : c'est
+    // malgré tout un test cellulaire (la SIM est utilisée).
+    const t = String(p.networkType || '').trim();
+    return /^[2345]G\+?$/.test(t) || /^mobile$/i.test(t);
   }
 
   // Chaque test est normalisé UNE fois au chargement : la vue filtre et
